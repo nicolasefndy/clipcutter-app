@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClipCutter ID - Pemotong Video YouTube Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .range-slider { position: relative; width: 100%; height: 36px; display: flex; align-items: center; }
+        .range-slider input[type="range"] {
+            position: absolute; width: 100%; pointer-events: none; -webkit-appearance: none; background: none; z-index: 3; margin: 0;
+        }
+        .range-slider input[type="range"]::-webkit-slider-thumb {
+            pointer-events: auto; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+            background: #ef4444; border: 3px solid #ffffff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        }
+        .slider-track { position: absolute; width: 100%; height: 8px; background: #334155; border-radius: 999px; z-index: 1; }
+        .slider-range { position: absolute; height: 8px; background: #ef4444; border-radius: 999px; z-index: 2; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+    <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center">
+                    <i class="fa-solid fa-scissors text-white text-sm"></i>
+                </div>
+                <span class="font-bold text-lg">ClipCutter<span class="text-red-500">ID</span></span>
+            </div>
+            <span class="text-xs text-slate-400">YouTube Trimmer</span>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-6">
+        <!-- Input URL -->
+        <div class="bg-slate-900 border border-slate-800 p-2 rounded-xl flex flex-col sm:flex-row gap-2 mb-6">
+            <input type="text" id="youtube-url" placeholder="Tempel link video YouTube di sini..."
+                class="w-full px-3 py-2.5 bg-transparent text-slate-100 placeholder-slate-500 focus:outline-none text-sm">
+            <button id="load-btn" class="bg-red-600 hover:bg-red-500 text-white font-semibold px-5 py-2.5 rounded-lg text-sm shrink-0">
+                Muat Video
+            </button>
+        </div>
+
+        <!-- Workspace -->
+        <div id="workspace" class="hidden space-y-5">
+            <div class="bg-black rounded-xl overflow-hidden border border-slate-800 aspect-video">
+                <div id="player" class="w-full h-full"></div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-5">
+                <div class="flex justify-between items-center text-xs text-slate-400">
+                    <span>Geser titik merah untuk mengatur potongan</span>
+                    <span class="bg-slate-800 px-2.5 py-1 rounded text-red-400 font-mono" id="duration-display">00:00</span>
+                </div>
+
+                <!-- Dual Slider -->
+                <div class="range-slider">
+                    <div class="slider-track"></div>
+                    <div class="slider-range" id="slider-range"></div>
+                    <input type="range" id="start-slider" min="0" max="100" value="0" step="1">
+                    <input type="range" id="end-slider" min="0" max="100" value="30" step="1">
+                </div>
+
+                <!-- Waktu Mulai & Selesai -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <label class="text-xs text-slate-400 block mb-1">Waktu Mulai</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="start-input" value="00:00:00" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 font-mono text-xs text-center">
+                            <button id="set-start-now" class="px-2 py-1.5 bg-slate-800 rounded text-xs" title="Ambil waktu saat ini"><i class="fa-solid fa-location-crosshairs"></i></button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <label class="text-xs text-slate-400 block mb-1">Waktu Selesai</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="end-input" value="00:00:30" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 font-mono text-xs text-center">
+                            <button id="set-end-now" class="px-2 py-1.5 bg-slate-800 rounded text-xs" title="Ambil waktu saat ini"><i class="fa-solid fa-location-crosshairs"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Format & Resolusi -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1.5">Format</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-format="mp4" class="format-btn bg-red-600/20 border border-red-500 text-red-400 py-2 rounded-lg text-xs font-semibold">MP4 (Video)</button>
+                            <button type="button" data-format="mp3" class="format-btn bg-slate-950 border border-slate-800 text-slate-400 py-2 rounded-lg text-xs font-semibold">MP3 (Audio)</button>
+                        </div>
+                    </div>
+                    <div id="resolution-container">
+                        <label class="text-xs text-slate-400 block mb-1.5">Resolusi Video</label>
+                        <select id="resolution-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200">
+                            <option value="2160p">2160p (4K Ultra HD)</option>
+                            <option value="1440p">1440p (2K QHD)</option>
+                            <option value="1080p">1080p (Full HD)</option>
+                            <option value="720p" selected>720p (HD - Disarankan)</option>
+                            <option value="480p">480p (SD)</option>
+                            <option value="360p">360p (Hemat Kuota)</option>
+                            <option value="240p">240p (Rendah)</option>
+                            <option value="144p">144p (Paling Rendah)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                    <button id="preview-clip-btn" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-semibold">
+                        <i class="fa-solid fa-play mr-1"></i> Pratinjau Potongan
+                    </button>
+                    <button id="download-btn" class="flex-1 px-4 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold">
+                        <i class="fa-solid fa-scissors mr-1"></i> Potong & Unduh (MP4 - 720p)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let player, videoDuration = 100, currentVideoId = '', selectedFormat = 'mp4', previewInterval = null;
+
+        const tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+
+        function extractVideoID(url) {
+            const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([^&?\/]+)/);
+            return (match && match[1].length === 11) ? match[1] : null;
+        }
+
+        function formatTime(sec) {
+            sec = Math.max(0, Math.floor(sec));
+            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+            return [h, m, s].map(v => v < 10 ? "0" + v : v).join(":");
+        }
+
+        function parseTime(str) {
+            const p = str.split(':').map(Number);
+            if (p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
+            if (p.length === 2) return p[0]*60 + p[1];
+            return Number(str) || 0;
+        }
+
+        const startSlider = document.getElementById('start-slider');
+        const endSlider = document.getElementById('end-slider');
+        const startInput = document.getElementById('start-input');
+        const endInput = document.getElementById('end-input');
+        const sliderRange = document.getElementById('slider-range');
+        const durationDisplay = document.getElementById('duration-display');
+        const resolutionSelect = document.getElementById('resolution-select');
+        const downloadBtn = document.getElementById('download-btn');
+
+        function updateUI() {
+            let s = parseInt(startSlider.value), e = parseInt(endSlider.value);
+            if (s >= e) { s = Math.max(0, e - 1); startSlider.value = s; }
+            startInput.value = formatTime(s);
+            endInput.value = formatTime(e);
+            durationDisplay.textContent = formatTime(e - s);
+            const p1 = (s / videoDuration) * 100, p2 = (e / videoDuration) * 100;
+            sliderRange.style.left = p1 + "%";
+            sliderRange.style.width = (p2 - p1) + "%";
+        }
+
+        function updateBtnLabel() {
+            if (selectedFormat === 'mp4') {
+                downloadBtn.innerHTML = `<i class="fa-solid fa-scissors mr-1"></i> Potong & Unduh (MP4 - ${resolutionSelect.value})`;
+            } else {
+                downloadBtn.innerHTML = `<i class="fa-solid fa-music mr-1"></i> Ekstrak & Unduh (MP3)`;
+            }
+        }
+
+        document.getElementById('load-btn').addEventListener('click', () => {
+            const id = extractVideoID(document.getElementById('youtube-url').value.trim());
+            if (!id) return alert('Link YouTube tidak valid!');
+            currentVideoId = id;
+            document.getElementById('workspace').classList.remove('hidden');
+            if (player) { player.loadVideoById(id); }
+            else {
+                player = new YT.Player('player', {
+                    videoId: id,
+                    events: {
+                        'onReady': () => initRange(),
+                        'onStateChange': (ev) => { if (ev.data === YT.PlayerState.PLAYING) initRange(); }
+                    }
+                });
+            }
+        });
+
+        function initRange() {
+            const d = Math.floor(player.getDuration());
+            if (d > 0) {
+                videoDuration = d;
+                startSlider.max = d; endSlider.max = d;
+                startSlider.value = 0; endSlider.value = Math.min(30, d);
+                updateUI();
+            }
+        }
+
+        startSlider.addEventListener('input', () => { updateUI(); if (player) player.seekTo(startSlider.value, true); });
+        endSlider.addEventListener('input', () => { updateUI(); });
+        startInput.addEventListener('change', () => { startSlider.value = Math.min(parseTime(startInput.value), videoDuration - 1); updateUI(); });
+        endInput.addEventListener('change', () => { endSlider.value = Math.min(parseTime(endInput.value), videoDuration); updateUI(); });
+
+        document.getElementById('set-start-now').addEventListener('click', () => { if (player) { startSlider.value = Math.floor(player.getCurrentTime()); updateUI(); } });
+        document.getElementById('set-end-now').addEventListener('click', () => { if (player) { endSlider.value = Math.floor(player.getCurrentTime()); updateUI(); } });
+
+        document.querySelectorAll('.format-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.format-btn').forEach(b => b.className = 'format-btn bg-slate-950 border border-slate-800 text-slate-400 py-2 rounded-lg text-xs font-semibold');
+                btn.className = 'format-btn bg-red-600/20 border border-red-500 text-red-400 py-2 rounded-lg text-xs font-semibold';
+                selectedFormat = btn.dataset.format;
+                document.getElementById('resolution-container').style.display = selectedFormat === 'mp4' ? 'block' : 'none';
+                updateBtnLabel();
+            });
+        });
+
+        resolutionSelect.addEventListener('change', updateBtnLabel);
+
+        document.getElementById('preview-clip-btn').addEventListener('click', () => {
+            if (!player) return;
+            const s = parseInt(startSlider.value), e = parseInt(endSlider.value);
+            player.seekTo(s, true); player.playVideo();
+            clearInterval(previewInterval);
+            previewInterval = setInterval(() => { if (player.getCurrentTime() >= e) { player.pauseVideo(); clearInterval(previewInterval); } }, 300);
+        });
+
+        downloadBtn.addEventListener('click', async () => {
+            const s = parseInt(startSlider.value), e = parseInt(endSlider.value);
+            if (e <= s) return alert('Waktu selesai harus lebih besar dari waktu mulai!');
+
+            downloadBtn.disabled = true;
+            downloadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memotong Video di Server...`;
+
+            try {
+                const res = await fetch('/api/trim', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        videoId: currentVideoId,
+                        url: `https://www.youtube.com/watch?v=${currentVideoId}`,
+                        startTime: formatTime(s),
+                        endTime: formatTime(e),
+                        duration: e - s,
+                        format: selectedFormat,
+                        resolution: selectedFormat === 'mp4' ? resolutionSelect.value : 'audio'
+                    })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.error || 'Gagal memproses video.');
+                }
+
+                const blob = await res.blob();
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `clip-${currentVideoId}.${selectedFormat}`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                downloadBtn.disabled = false;
+                updateBtnLabel();
+            }
+        });
+    </script>
+</body>
+</html>
